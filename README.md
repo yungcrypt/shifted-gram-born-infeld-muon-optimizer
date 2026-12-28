@@ -5,9 +5,9 @@
 ## Overview
 This repository accompanies **Paper XVI**: *Shifted Gram-Space Newton–Schulz for Marchenko–Pastur Born–Infeld Matrix Optimization: Matrix-Free Spectral Wiener Damping, Mixed-Precision Stability, and Phase-Scheduled Transformer Benchmarks*.
 
-It introduces **Phase-Scheduled `MP-BI-Muon`**, a zero-SVD, drop-in matrix-free spectral optimizer that computes the smooth Born–Infeld / matrix Wiener filter
+Building on recent 2025–2026 advances in spectral matrix optimization—including **Muon** (Jordan *et al.* 2024), **Polar Express** (Amsel *et al.* 2025), **Gram Newton–Schulz** (Zhang, Amsel, Chen & Dao 2026), **Tikhonov-damped polar updates** (*MuonTikh*, Shulgin *et al.* 2026; *Phases of Muon*, Paquette *et al.* 2026), **shifted-Gram spectral targeting** (Goyal & Ramkumar 2026), **dynamic spectral shaping** (*DynMuon*, Wu *et al.* 2026; *FREON*, Shumaylov *et al.* 2026), and **Marchenko–Pastur bulk-edge calibration** (*BulkBoost*, Chaitanya *et al.* 2026)—this work presents **Phase-Scheduled `MP-BI-Muon`**, a unified, zero-SVD synthesis computing the smooth Tikhonov/Born–Infeld filter
 $$\Phi_{\mathrm{BI}}(B; c_t) = B\left(B^\top B + c_t^2 I_n\right)^{-1/2} = U\,\mathrm{diag}\!\left(\frac{\sigma_i}{\sqrt{\sigma_i^2 + c_t^2}}\right)V^\top$$
-by adding a single scalar diagonal shift $+c_t^2 I_n$ inside Gram-space Newton–Schulz (`SG-NS`) with a zero-GEMM guaranteed spectral bound, a 4-point Remez minimax odd-quintic schedule, Hopper/Blackwell mixed-precision (`bf16` rectangular GEMMs + `fp32` Gram accumulation), an exact Nesterov Marchenko–Pastur bulk-edge noise estimator, and a $\sin^4$ two-phase cooldown ramp.
+using a single scalar diagonal shift $+c_t^2 I_n$ inside Gram-space Newton–Schulz (`SG-NS`) with a zero-GEMM guaranteed spectral bound, a 4-point Remez minimax odd-quintic schedule, Hopper/Blackwell mixed-precision (`bf16` rectangular GEMMs + `fp32` Gram accumulation), a single-scalar online Nesterov Marchenko–Pastur bulk-edge estimator (no split-minibatch passes), and a $\sin^4$ two-phase cooldown ramp.
 
 ## Repository Structure
 - `src/shifted_gram_ns.py`: Matrix-free `SG-NS` solver (`fp64`, `fp32`, `pure_bf16`, `mixed_bf16_fp32`), Theorem 1 spectral bound, exact 4-point Remez minimax quintic schedule, and FLOP/wall-clock speed audit.

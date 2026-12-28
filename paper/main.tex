@@ -31,28 +31,28 @@
 \date{December 28, 2026}
 
 \begin{abstract}
-Spectral matrix optimizers such as Muon accelerate deep neural network training by replacing each two-dimensional momentum buffer $B \in \mathbb{R}^{m \times n}$ with its polar factor $U V^\top$, equalizing all nonzero singular values. However, flattening the spectrum amplifies stochastic noise modes in small-batch, high-noise, or late-convergence regimes, while rectangular Newton--Schulz iterations incur heavy matrix-multiplication cost on wide feed-forward layers ($m \gg n$). We introduce \textbf{Phase-Scheduled Marchenko--Pastur Born--Infeld Muon (MP-BI-Muon)}, a drop-in matrix-free spectral optimizer that replaces the sharp polar sign map with the smooth relativistic Born--Infeld saturation operator $\Phi_{\mathrm{BI}}(B; c) = B(B^\top B + c^2 I_n)^{-1/2} = U\,\mathrm{diag}(\sigma_i (\sigma_i^2 + c^2)^{-1/2})V^\top$. We prove that: (i) adding a single scalar shift $c^2 I_n$ inside Gram-space Newton--Schulz (\textbf{SG-NS}) with a zero-GEMM guaranteed spectral bound $s^2 = \min(\|G\|_F, \|G\|_\infty) + c^2$ and an exact four-point Remez minimax odd-quintic schedule computes $\Phi_{\mathrm{BI}}$ without singular value decompositions, achieving $9.62 \times 10^{-15}$ relative error in five steps ($8.91 \times 10^{-4}$ in three steps at $c=0.10$) and $1.93\times$ wall-clock speedup over five-step rectangular Muon on $4{:}1$ Transformer feed-forward shapes ($2.19\times$--$2.86\times$ over SVD); (ii) pure \texttt{bfloat16} Gram accumulation diverges once $c/s \lesssim \epsilon_{\mathrm{bf16}}^{1/2} \approx 0.09$, whereas mixed-precision tensor-core execution (\texttt{bf16} rectangular entry/exit GEMMs with \texttt{fp32} Gram accumulation) remains unconditionally stable across all noise scales; and (iii) estimating $c_t$ online from the exact Nesterov momentum-innovation Marchenko--Pastur bulk edge $\sigma_{\mathrm{MP}}$ (verified to $2.50\%$ against Monte Carlo random-matrix spectra) coupled with a smooth $\sin^4$ phase ramp (pure Muon early feature discovery $\to$ late Wiener--Born--Infeld spectral cooldown) resolves early curvature-drift miscalibration. Across verified three-seed benchmarks, Phase-Scheduled MP-BI-Muon reduces ill-conditioned MLP test MSE by $10.3\%$ over Muon ($36.5\%$ over AdamW) in low noise and by $17.0\%$ over Muon ($5.2\%$ over AdamW) in high noise where pure Muon degrades $+14.1\%$ worse than AdamW, outperforms AdamW, Muon, and SVD-based BulkBoost on a two-layer Pre-RMSNorm Causal Transformer language model ($0.6477$ vs.\ $0.6671$ Muon, $0.6675$ BulkBoost, $0.6792$ AdamW), and achieves the highest expected reward on high-variance REINFORCE policy-gradient control ($0.7911$, $86.2\%$ of oracle gain). We also document the honest boundary regime in underfitted small-batch corrupted language modeling where premature late-phase damping trails unregularized Muon while still outperforming AdamW and BulkBoost.
+Spectral matrix optimizers such as Muon accelerate deep neural network training by replacing each two-dimensional momentum buffer $B \in \mathbb{R}^{m \times n}$ with its polar factor $U V^\top$, equalizing all nonzero singular values. However, flattening the spectrum amplifies stochastic noise modes in small-batch, high-noise, or late-convergence regimes, while rectangular Newton--Schulz iterations incur heavy matrix-multiplication cost on wide feed-forward layers ($m \gg n$). Building on recent 2026 advances in Gram-space Newton--Schulz, Tikhonov-damped polar updates, shifted-Gram spectral targeting, dynamic spectral shaping, and Marchenko--Pastur bulk-edge calibration, we present \textbf{Phase-Scheduled Marchenko--Pastur Born--Infeld Muon (MP-BI-Muon)}, a unified zero-SVD synthesis that computes the smooth Tikhonov/Born--Infeld saturation operator $\Phi_{\mathrm{BI}}(B; c) = B(B^\top B + c^2 I_n)^{-1/2} = U\,\mathrm{diag}(\sigma_i (\sigma_i^2 + c^2)^{-1/2})V^\top$ with zero extra gradient passes. We establish that: (i) adding a single scalar shift $c^2 I_n$ inside Gram-space Newton--Schulz (\textbf{SG-NS}) with a zero-GEMM guaranteed spectral bound $s^2 = \min(\|G\|_F, \|G\|_\infty) + c^2$ and an exact four-point Remez minimax odd-quintic schedule achieves $9.62 \times 10^{-15}$ relative error in five steps ($8.91 \times 10^{-4}$ in three steps at $c=0.10$) and $1.93\times$ wall-clock speedup over five-step rectangular Muon on $4{:}1$ Transformer feed-forward shapes ($2.19\times$--$2.86\times$ over SVD); (ii) pure \texttt{bfloat16} Gram accumulation diverges once $c/s \lesssim \epsilon_{\mathrm{bf16}}^{1/2} \approx 0.088$, whereas mixed-precision tensor-core execution (\texttt{bf16} rectangular entry/exit GEMMs with \texttt{fp32} Gram accumulation) remains unconditionally stable across all noise scales; and (iii) estimating $c_t$ online from a single-scalar Nesterov momentum-innovation Marchenko--Pastur bulk edge $\sigma_{\mathrm{MP}}$ (verified to $2.50\%$ against Monte Carlo random-matrix spectra, avoiding split-minibatch overhead) coupled with a smooth $\sin^4$ phase ramp (pure Muon early feature discovery $\to$ late Wiener--Born--Infeld spectral cooldown) resolves early curvature-drift miscalibration. Across verified three-seed benchmarks, Phase-Scheduled MP-BI-Muon reduces ill-conditioned MLP test MSE by $10.3\%$ over Muon ($36.5\%$ over AdamW) in low noise and by $17.0\%$ over Muon ($5.2\%$ over AdamW) in high noise where pure Muon degrades $+14.1\%$ worse than AdamW, outperforms AdamW, Muon, and SVD-based BulkBoost on a two-layer Pre-RMSNorm Causal Transformer language model ($0.6477$ vs.\ $0.6671$ Muon, $0.6675$ BulkBoost, $0.6792$ AdamW), and achieves the highest expected reward on high-variance REINFORCE policy-gradient control ($0.7911$, $86.2\%$ of oracle gain). We also document the honest boundary regime in underfitted small-batch corrupted language modeling where premature late-phase damping trails unregularized Muon while still outperforming AdamW and BulkBoost.
 \end{abstract}
 
 \maketitle
 
 \section{Introduction}
 
-Matrix-aware optimizers have reshaped large-scale neural network training by exploiting the two-dimensional operator geometry of attention and feed-forward weight matrices~\cite{Vaswani2017Attention,Gupta2018Shampoo,Vyas2025SOAP}. In particular, Muon~\cite{Jordan2024Muon} applies a matrix-free Newton--Schulz approximation of the polar decomposition $\mathrm{polar}(B) = B(B^\top B)^{-1/2} = U V^\top$ to each hidden-layer Nesterov momentum buffer $B \in \mathbb{R}^{m \times n}$, delivering dramatic convergence gains over elementwise AdamW~\cite{Loshchilov2019AdamW}. Recent advances have accelerated the polar subroutine via minimax polynomial schedules (\emph{Polar Express}~\cite{Amsel2025PolarExpress}) and symmetric Gram-space reformulations (\emph{Gram Newton--Schulz}~\cite{Zhang2026GramNS}), while spectral diagnostics in \emph{BulkBoost}~\cite{Chaitanya2026BulkBoost} demonstrated that departing from Muon's flat singular-value profile near the stochastic noise edge improves language-model validation loss.
+Matrix-aware optimizers have reshaped large-scale neural network training by exploiting the two-dimensional operator geometry of attention and feed-forward weight matrices~\cite{Vaswani2017Attention,Gupta2018Shampoo,Vyas2025SOAP}. In particular, Muon~\cite{Jordan2024Muon} applies a matrix-free Newton--Schulz approximation of the polar decomposition $\mathrm{polar}(B) = B(B^\top B)^{-1/2} = U V^\top$ to each hidden-layer Nesterov momentum buffer $B \in \mathbb{R}^{m \times n}$, delivering strong convergence gains over elementwise AdamW~\cite{Loshchilov2019AdamW}. Rapid 2025--2026 progress has explored nearly every component of spectral matrix optimization independently: minimax polynomial schedules (\emph{Polar Express}~\cite{Amsel2025PolarExpress}), symmetric Gram-space reformulations and \texttt{bfloat16} stability (\emph{Gram Newton--Schulz}~\cite{Zhang2026GramNS}), explicit Tikhonov-damped polar updates (\emph{MuonTikh}~\cite{Shulgin2026QuadraticLens} and \emph{Phases of Muon}~\cite{Paquette2026Phases}), shifted-Gram Newton--Schulz singular-value targeting (\emph{Spectrally Targeted Muon}~\cite{Goyal2026SpectrallyTargeted}), Schatten-norm and dynamic spectral shaping (\emph{FREON}~\cite{Shumaylov2026FREON}, \emph{DynMuon}~\cite{Wu2026DynMuon}), and split-minibatch Marchenko--Pastur bulk-edge reweighting (\emph{BulkBoost}~\cite{Chaitanya2026BulkBoost}).
 
-Two structural bottlenecks nevertheless remain:
+Despite this rich concurrent literature, combining these advances into a single zero-overhead optimizer still faces two practical bottlenecks:
 \begin{enumerate}
-  \item \textbf{Noise Amplification vs.\ Preconditioning Tradeoff.} Because $\mathrm{polar}(B)$ assigns unit gain to every nonzero singular value, it provides optimal spectral preconditioning when gradient signal-to-noise ratio (SNR) is high, yet amplifies pure mini-batch noise directions when SNR drops (small batches, noisy labels, late-basin diffusion, or policy-gradient reinforcement learning). Hard two-band spectral shaping~\cite{Chaitanya2026BulkBoost} mitigates this effect, but requires explicit singular-value thresholding or extra spectral splitting.
-  \item \textbf{Early Curvature Drift vs.\ Late Stochastic Noise.} Any online noise estimator built from step-to-step gradient differences $\Delta_t = G_t - M_{t-1}$ conflates deterministic early-training curvature drift with stationary mini-batch variance. Applying heavy spectral damping from step two slows initial feature discovery, whereas unregularized Muon suffers late-stage variance jitter.
+  \item \textbf{Zero-Overhead Noise Calibration Inside Gram Space.} While Tikhonov-damped polar updates~\cite{Shulgin2026QuadraticLens,Paquette2026Phases} and shifted-Gram Newton--Schulz~\cite{Goyal2026SpectrallyTargeted} prevent small-singular-value noise amplification, calibrating the damping scale $c_t$ online without split-minibatch forward passes~\cite{Chaitanya2026BulkBoost} or SVD~\cite{Shumaylov2026FREON} remains delicate, as does preserving numerical stability in \texttt{bfloat16} Gram arithmetic~\cite{Zhang2026GramNS}.
+  \item \textbf{Early Curvature Drift and Weak-Signal Preservation.} As Goyal and Ramkumar~\cite{Goyal2026SpectrallyTargeted} recently demonstrated, small singular directions early in language-model training carry genuine trainable signal rather than pure noise; simultaneously, step-to-step gradient differences $\Delta_t = G_t - M_{t-1}$ early in training are inflated by deterministic curvature drift. Applying heavy damping from step two therefore retards initial feature discovery, whereas unregularized Muon suffers late-stage variance jitter.
 \end{enumerate}
 
-Motivated by the relativistic flux-saturation operator of Born--Infeld electrodynamics~\cite{BornInfeld1934}---distinct from scalar energy-conserving ODE trajectories~\cite{DeLuca2022BIforAI}---we replace the discontinuous matrix sign function with the smooth matrix Born--Infeld filter
+Recognizing that the Tikhonov-regularized polar map~\cite{Shulgin2026QuadraticLens,Paquette2026Phases} is mathematically identical to the relativistic flux-saturation operator of Born--Infeld electrodynamics~\cite{BornInfeld1934}---distinct from scalar energy-conserving ODE trajectories~\cite{DeLuca2022BIforAI}---we formulate a unified, self-contained synthesis around the smooth matrix Wiener--Born--Infeld filter
 \begin{align}
   \Phi_{\mathrm{BI}}(B; c) &= B\left(B^\top B + c^2 I_n\right)^{-1/2} \nonumber\\
   &= U\,\mathrm{diag}\!\left(\frac{\sigma_i}{\sqrt{\sigma_i^2 + c^2}}\right)V^\top.
   \label{eq:bi_operator}
 \end{align}
-Equation~\eqref{eq:bi_operator} interpolates continuously between exact Muon preconditioning ($c \to 0$) and clean momentum descent ($c \gg \|B\|_2$), acting as an isotropic matrix Wiener--Born--Infeld filter that preserves high-SNR singular directions ($\sigma_i \gg c$) while smoothly damping noise modes ($\sigma_i \ll c$). Crucially, $\Phi_{\mathrm{BI}}$ is the top $m \times n$ block of the exact polar factor of the augmented matrix $[B;\; c I_n]$, meaning it requires \emph{zero} singular value decompositions and only a \emph{single scalar diagonal shift} $+c^2 I_n$ inside Gram Newton--Schulz~\cite{Zhang2026GramNS}.
+Equation~\eqref{eq:bi_operator} interpolates continuously between exact Muon preconditioning ($c \to 0$) and clean momentum descent ($c \gg \|B\|_2$). Our specific contributions relative to concurrent 2026 works~\cite{Zhang2026GramNS,Shulgin2026QuadraticLens,Paquette2026Phases,Goyal2026SpectrallyTargeted,Chaitanya2026BulkBoost,Wu2026DynMuon} are fourfold: (i) an exact zero-GEMM guaranteed spectral bound (Theorem~1) paired with a four-point Remez quintic schedule tailored to the known Gram floor $\ell_0 = c/s$; (ii) an explicit quantitative precision threshold $c/s \lesssim \sqrt{\epsilon_{\mathrm{bf16}}} \approx 0.088$ explaining pure-\texttt{bf16} Gram blowup and confirming \texttt{bf16}/\texttt{fp32} mixed-precision stability (Proposition~1); (iii) a single-scalar online Nesterov innovation-variance Marchenko--Pastur estimator requiring zero split-minibatch passes (Theorem~2); and (iv) a controlled ablation showing why immediate step-two damping fails while a smooth $\sin^4$ phase ramp recovers early weak-signal learning~\cite{Goyal2026SpectrallyTargeted} and delivers late-stage noise suppression.
 
 \section{Matrix-Free Shifted Gram Newton--Schulz and Hardware Stability}
 
@@ -128,7 +128,7 @@ All theorems, precision modes, PyTorch API equivalence, and neural training expe
 
 Table~\ref{tab:sgns} and Fig.~\ref{fig:sgns} summarize the operator accuracy and wall-clock benchmarks on an ill-conditioned $512 \times 128$ matrix ($\kappa = 10^4$) and $4{:}1$ rectangular Transformer feed-forward shapes. Theorem~1 holds with zero violation across 60 random and ill-conditioned test matrices (tightness ratio $1.98\text{--}1.99\times$), and Theorem~2 matches the empirical Monte Carlo top singular value of $128 \times 64$ Nesterov noise matrices to $2.50\%$ ($1.283$ predicted vs.\ $1.252$ empirical).
 
-\begin{table}[t]
+\begin{table}[tbp]
   \centering
   \caption{SG-NS relative operator error vs.\ exact SVD on an ill-conditioned $512 \times 128$ matrix ($\kappa = 10^4$), comparing \texttt{fp64}, Hopper/Blackwell mixed \texttt{bf16}/\texttt{fp32} (mix), and naive pure \texttt{bf16}. Reference five-step rectangular Muon NS error vs.\ exact $U V^\top$ is $5.49 \times 10^{-1}$ (\texttt{fp64}) and $5.54 \times 10^{-1}$ (\texttt{bf16}).}
   \label{tab:sgns}
@@ -153,12 +153,12 @@ Table~\ref{tab:sgns} and Fig.~\ref{fig:sgns} summarize the operator accuracy and
   \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \embedpdf{\columnwidth}{fig1_sgns_convergence_and_speedup.pdf}
+  \embedpdf{0.92\textwidth}{fig1_sgns_convergence_and_speedup.pdf}
   \caption{(a) Relative operator error of SG-NS vs.\ exact SVD on a $512 \times 128$ matrix ($\kappa = 10^4$) in \texttt{fp64} and mixed \texttt{bf16}/\texttt{fp32}. (b) Measured single-thread CPU wall-clock speedups of SG-NS(3/4) over five-step rectangular Muon NS and exact SVD on $4{:}1$ Transformer FFN shapes.}
   \label{fig:sgns}
-\end{figure}
+\end{figure*}
 
 Table~\ref{tab:sgns} directly confirms Proposition~1: pure \texttt{bf16} stays accurate at $c=0.10$ ($c/s \approx 0.071$, error $1.79 \times 10^{-2}$) but blows up at $c=0.02$ ($44.6$) and $c=0.003$ ($1.45 \times 10^{11}$), whereas mixed \texttt{bf16}/\texttt{fp32} remains unconditionally stable across all noise scales ($1.40 \times 10^{-1}$ at $c=0.003$, $4\times$ more accurate than standard Muon NS(5)). On single-thread CPU wall-clock timings for $4{:}1$ FFN shapes, SG-NS(4) runs in $1.90\,\mathrm{ms}$ ($512\times 128$, $1.67\times$ vs.\ Rect-Muon(5), $2.86\times$ vs.\ SVD), $13.27\,\mathrm{ms}$ ($1024\times 256$, $1.93\times$ vs.\ Rect-Muon(5), $2.32\times$ vs.\ SVD), and $102.80\,\mathrm{ms}$ ($2048\times 512$, $1.93\times$ vs.\ Rect-Muon(5), $2.19\times$ vs.\ SVD); SG-NS(3) reaches $2.32\times$--$2.42\times$ over Rect-Muon(5). Moreover, our standalone drop-in PyTorch optimizer class (\texttt{MPBIMuon}) matches the reference NumPy trajectories to $3.06 \times 10^{-15}$ (2D weights) and $9.64 \times 10^{-17}$ (1D auxiliary AdamW) under exact tensor-algebra mock verification.
 
@@ -166,12 +166,12 @@ Table~\ref{tab:sgns} directly confirms Proposition~1: pure \texttt{bf16} stays a
 
 We train a two-layer $\tanh$ MLP ($32 \to 64 \to 16$) on teacher-generated regression targets with input covariance condition number $\kappa_X^2 = 10^4$ over 500 steps in both a low-noise regime ($\sigma_y = 0.05$, $B = 64$) and a high-noise small-batch regime ($\sigma_y = 0.80$, $B = 16$). As shown in Table~\ref{tab:all_bench} and Fig.~\ref{fig:mlp}, pure Muon beats AdamW by $28.9\%$ in low noise ($0.00126$ vs.\ $0.00178$) but degrades $+14.1\%$ \emph{worse} than AdamW in high noise ($0.02022$ vs.\ $0.01772$) due to singular-value noise amplification. Phase-Scheduled MP-BI-Muon ($w_{\mathrm{frac}} = 0.8$, $\alpha_{\mathrm{MP}} = 3.0$) dominates \emph{both} regimes simultaneously: $0.00113$ in low noise ($-10.3\%$ vs.\ Muon, $-36.5\%$ vs.\ AdamW) and $0.01679$ in high noise ($-17.0\%$ vs.\ Muon, $-5.2\%$ vs.\ AdamW), while strictly outperforming Immediate MP-BI-Muon ($0.01892$).
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \embedpdf{\columnwidth}{fig2_spectral_filter_and_mlp_pareto.pdf}
+  \embedpdf{0.92\textwidth}{fig2_spectral_filter_and_mlp_pareto.pdf}
   \caption{(a) Spectral gain filters vs.\ normalized singular value $\sigma / \sigma_{\mathrm{MP}}$: flat Muon, two-band BulkBoost, and smooth Born--Infeld saturation. (b) High-noise ill-conditioned MLP test MSE curves ($\sigma_y = 0.80, B = 16, \kappa_X^2 = 10^4$), showing Phase-Scheduled MP-BI-Muon curing Muon's late-stage noise blowup.}
   \label{fig:mlp}
-\end{figure}
+\end{figure*}
 
 \subsection{Two-Layer Causal Transformer LM and Policy-Gradient RL}
 
@@ -202,19 +202,19 @@ We next benchmark a two-layer Pre-RMSNorm Causal Transformer language model ($V 
   {\small $^{\dagger}$Evaluated at $\alpha_{\mathrm{MP}}=1.5$ on RL; on-policy REINFORCE gradients are rank-1 per sample and favor milder $\alpha_{\mathrm{MP}}=0.5$.}
 \end{table*}
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \embedpdf{\columnwidth}{fig3_transformer_lm_curves_and_ablation.pdf}
+  \embedpdf{0.92\textwidth}{fig3_transformer_lm_curves_and_ablation.pdf}
   \caption{(a) Two-layer Pre-RMSNorm Causal Transformer validation cross-entropy trajectories on Clean Pretraining ($B=32$, three seeds). (b) Final validation loss with $\pm 1\sigma$ error bars, highlighting the decisive gain of Phase-Scheduled MP-BI-Muon ($\alpha=2,3$) over Immediate MP-BI-Muon, SVD BulkBoost, Muon, and AdamW.}
   \label{fig:lm}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \embedpdf{\columnwidth}{fig4_rl_policy_gradient_and_scaling.pdf}
+  \embedpdf{0.92\textwidth}{fig4_rl_policy_gradient_and_scaling.pdf}
   \caption{(a) High-variance REINFORCE policy-gradient learning curves showing Phase-Scheduled MP-BI-Muon ($\alpha=0.5$) achieving $86.2\%$ of oracle gain. (b) Theoretical FLOP speedup of SG-NS(4) over five-step rectangular Muon vs.\ matrix aspect ratio $m/n$ for standard GEMMs and SYRK/SYMM Gram kernels, alongside the measured $4{:}1$ CPU point ($1.93\times$).}
   \label{fig:rl}
-\end{figure}
+\end{figure*}
 
 Three crisp findings emerge from Table~\ref{tab:all_bench} and Figs.~\ref{fig:lm}--\ref{fig:rl}:
 \begin{enumerate}
