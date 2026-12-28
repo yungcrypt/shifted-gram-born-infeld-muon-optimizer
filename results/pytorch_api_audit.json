@@ -1,0 +1,5 @@
+{
+  "remez_max_coeff_diff": 3.552713678800501e-15,
+  "mock_torch_2d_rel_diff": 3.056187374324267e-15,
+  "mock_torch_1d_rel_diff": 9.643480078900521e-17
+}
